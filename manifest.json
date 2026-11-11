@@ -1,0 +1,9 @@
+{
+  "name": "DSP Meal Control",
+  "short_name": "DSP Meal",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f3f6f4",
+  "theme_color": "#123b2a",
+  "icons": []
+}
