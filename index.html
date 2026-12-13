@@ -1,90 +1,9 @@
-<!doctype html>
-<html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#123b2a">
-<title>DSP Meal Control</title>
-<link rel="manifest" href="manifest.json">
-<style>
-:root{--green:#123b2a;--green2:#1e704b;--red:#b42318;--amber:#8a5a00;--bg:#f3f6f4;--card:#fff;--line:#d9e2dc}
-*{box-sizing:border-box}body{margin:0;font:16px system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:#18231d}
-header{background:var(--green);color:white;padding:18px 16px 20px}header small{opacity:.8}header h1{font-size:22px;margin:4px 0}
-main{max-width:760px;margin:auto;padding:14px;display:grid;gap:12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px;box-shadow:0 2px 7px #173d2b0a}
-h2{font-size:17px;margin:0 0 10px}.sub{color:#52645a;font-size:13px;line-height:1.45}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
-button,.btn{border:0;border-radius:11px;padding:12px 14px;font:600 15px system-ui;cursor:pointer;background:var(--green2);color:white}
-button.secondary{background:#e8efeb;color:var(--green)}button.danger{background:#fff0ee;color:var(--red);border:1px solid #ffd0cb}
-button:disabled{opacity:.5;cursor:not-allowed}
-input,select{width:100%;padding:12px;border:1px solid #bdcbc1;border-radius:10px;font:15px system-ui;background:white;color:#18231d}
-label{display:block;font-size:13px;font-weight:650;margin:10px 0 5px}
-video{width:100%;background:#101b15;border-radius:12px;max-height:360px;object-fit:cover}
-.status{padding:14px;border-radius:12px;background:#eef2ef;font-weight:750;text-align:center;line-height:1.4}
-.status.ok{background:#e5f7ed;color:#146c3a}.status.no{background:#fff0ee;color:#b42318}.status.warn{background:#fff6df;color:#805500}
-.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.stat{padding:12px;border-radius:12px;background:#f0f4f1}.stat b{font-size:25px;display:block}
-details summary{font-weight:700;cursor:pointer;padding:3px 0}
-.hidden{display:none!important}
-footer{font-size:12px;color:#607167;text-align:center;padding:4px 0 20px}
-table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:7px 4px;text-align:left}
-#toast{position:sticky;top:0;z-index:5;margin:0 auto;max-width:760px;padding:0 14px}
-</style>
-</head>
-<body>
-<header><small>PT DUA SAMUDERA PERKASA</small><h1>DSP MEAL CONTROL</h1><div>Kontrol konsumsi karyawan berbasis QR</div></header>
-<div id="toast"></div>
-<main>
-<section class="card">
-<h2>1. Sesi konsumsi</h2>
-<div class="row">
-<div><label for="meal">Pilih sesi</label><select id="meal"><option value="PAGI">Pagi</option><option value="SIANG">Siang</option><option value="MALAM">Malam</option></select></div>
-<div><label for="operator">Petugas vendor</label><input id="operator" placeholder="Nama/inisial petugas"></div>
-</div>
-<div class="sub" style="margin-top:8px">Aturan: Lokal = siang saja. Nonlokal = pagi, siang, malam. Satu kali per karyawan per sesi per tanggal.</div>
-</section>
-
-<section class="card">
-<h2>2. Scan kartu QR</h2>
-<div id="scanStatus" class="status">Siap memulai scan. Pastikan master karyawan sudah dimuat.</div>
-<div id="cameraArea" class="hidden" style="margin-top:10px"><video id="video" playsinline muted></video><div class="sub">Arahkan QR ke kamera. Jika kamera tidak didukung, masukkan token secara manual.</div></div>
-<div class="row" style="margin-top:10px">
-<button id="startScan">Mulai Scan</button><button id="stopScan" class="secondary" disabled>Stop Kamera</button>
-</div>
-<label for="tokenInput">Input token manual (cadangan)</label>
-<div class="row"><input id="tokenInput" autocomplete="off" placeholder="Pindai/ketik token QR"><button id="checkToken">Periksa</button></div>
-<div id="result" class="status" style="margin-top:10px">Hasil pemeriksaan akan muncul di sini.</div>
-</section>
-
-<section class="card">
-<h2>3. Ringkasan hari ini</h2>
-<div class="stats">
-<div class="stat"><span class="sub">Karyawan aktif di perangkat</span><b id="empCount">0</b></div>
-<div class="stat"><span class="sub">Transaksi hari ini</span><b id="todayCount">0</b></div>
-<div class="stat"><span class="sub">Diizinkan hari ini</span><b id="validCount">0</b></div>
-<div class="stat"><span class="sub">Ditolak hari ini</span><b id="deniedCount">0</b></div>
-</div>
-<div class="row" style="margin-top:10px"><button id="exportLogs">Ekspor transaksi CSV</button><button id="exportMaster" class="secondary">Ekspor master CSV</button></div>
-<div class="sub" style="margin-top:8px">Ekspor transaksi dari HP vendor lalu kirim file ke GA untuk rekap. Transaksi offline tidak tampil di laporan GA sampai file diterima/digabungkan.</div>
-</section>
-
-<section class="card">
-<details open>
-<summary>Pengelolaan master karyawan (GA)</summary>
-<p class="sub">Impor CSV dengan kolom: NIK,Nama,Departemen,Kategori,Status,QRToken. Kategori harus LOKAL atau NONLOKAL. QRToken adalah token acak unik yang dicetak pada kartu; jangan gunakan NIK sebagai isi QR.</p>
-<label for="masterFile">Pilih file master CSV dari HRD/GA</label><input type="file" id="masterFile" accept=".csv,text/csv">
-<div class="row" style="margin-top:8px"><button id="importMaster">Impor master</button><button id="clearLogs" class="danger">Hapus transaksi lokal</button></div>
-<div class="sub" style="margin-top:8px">Impor master akan mengganti daftar master yang tersimpan di perangkat ini. Ekspor transaksi sebelum menghapus data. Untuk keamanan, jangan menghapus transaksi tanpa salinan.</div>
-</details>
-</section>
-
-<section class="card">
-<details>
-<summary>Transaksi terbaru</summary>
-<div style="overflow:auto;margin-top:10px"><table><thead><tr><th>Waktu</th><th>NIK</th><th>Sesi</th><th>Hasil</th></tr></thead><tbody id="recentRows"></tbody></table></div>
-</details>
-</section>
-<footer>Prototipe lokal • Data disimpan di browser/perangkat ini • Uji coba sebelum operasional resmi</footer>
-</main>
-<script src="app.js"></script>
-</body>
-</html>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#145f4b"><link rel="manifest" href="./manifest.json"><link rel="stylesheet" href="./styles.css"><title>DSP Meal Control</title></head><body>
+<header><b class="logo">DSP</b><div><strong>MEAL CONTROL</strong><small>Digital Consumption System</small></div><span id="connectionBadge" class="badge warn">MEMERIKSA</span></header><main>
+<section class="hero"><div><small>VENDOR SCANNER</small><h1>Kontrol Konsumsi</h1><p>Scan kartu, periksa identitas, konfirmasi sebelum makanan diserahkan.</p></div><label class="session">SESI MAKAN<select id="meal"><option>PAGI</option><option selected>SIANG</option><option>MALAM</option></select></label></section>
+<section class="stats"><article><span>Karyawan aktif</span><b id="empCount">0</b></article><article><span>Scan hari ini</span><b id="todayCount">0</b></article><article><span>Berhasil</span><b id="validCount">0</b></article><article><span>Ditolak</span><b id="deniedCount">0</b></article></section>
+<section class="panel"><div class="heading"><div><small>PEMINDAIAN KARTU</small><h2>Scan QR Karyawan</h2></div><span id="scanState" class="badge">SIAP</span></div><div class="actions"><button id="startScan">Buka Kamera</button><button id="stopScan" class="outline" disabled>Matikan Kamera</button></div><div id="cameraArea" class="camera hidden"><video id="video" playsinline muted></video><p>Arahkan QR ke kamera</p></div><label>Input NIK / QR Token<input id="tokenInput" placeholder="Masukkan NIK atau token QR"></label><button id="checkToken" class="dark">Periksa</button><div id="result" class="result">Impor master karyawan sebelum mulai scan.</div><div id="toast"></div></section>
+<section class="panel"><small>MASTER DATA</small><h2>Data Karyawan</h2><p>CSV wajib memiliki kolom NIK, Nama, Kategori, QRToken. Departemen dan Status didukung.</p><input id="masterFile" type="file" accept=".csv"><button id="importMaster">Impor Master CSV</button><div id="masterInfo">Belum ada master dimuat.</div><button id="exportMaster" class="outline">Ekspor Master</button></section>
+<section class="panel"><div class="heading"><h2>Transaksi Terbaru</h2><button id="exportLogs" class="outline">Ekspor CSV</button></div><div class="tablewrap"><table><thead><tr><th>Waktu</th><th>NIK</th><th>Nama</th><th>Sesi</th><th>Status</th></tr></thead><tbody id="recentRows"></tbody></table></div><button id="clearLogs" class="outline">Hapus Data Lokal</button></section>
+<section class="panel"><label>Nama petugas vendor<input id="operator" placeholder="Nama petugas"></label><p>Data transaksi tersimpan pada perangkat ini.</p></section><footer>DSP • General Affair • Meal Control</footer></main>
+<div id="confirmModal" class="modal hidden"><div class="dialog"><div class="heading"><small>VERIFIKASI KARYAWAN</small><button id="closeModal" class="x">×</button></div><span id="modalStatus" class="badge good">BELUM MENGAMBIL</span><h2 id="modalTitle">Data Karyawan</h2><div class="identity"><div id="avatarInitial" class="avatar">DSP</div><div><b id="modalName">-</b><small id="modalNik">NIK: -</small></div></div><div class="details"><div><small>DEPARTEMEN</small><b id="modalDepartment">-</b></div><div><small>KATEGORI</small><b id="modalCategory">-</b></div><div><small>SESI MAKAN</small><b id="modalMeal">-</b></div><div><small>STATUS HAK</small><b id="modalEntitlement">-</b></div></div><p id="modalMessage" class="message"></p><button id="confirmHold" class="hold" disabled><span class="progress"></span><b class="holdLabel">TEKAN & TAHAN 1 DETIK UNTUK KONFIRMASI</b></button><button id="cancelPending" class="outline wide">Batal / Tutup</button><small class="fine">Jatah baru tercatat setelah konfirmasi berhasil disimpan.</small></div></div><script src="./app.js"></script></body></html>
