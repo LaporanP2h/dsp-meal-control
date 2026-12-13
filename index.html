@@ -1,9 +1,62 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#145f4b"><link rel="manifest" href="./manifest.json"><link rel="stylesheet" href="./styles.css"><title>DSP Meal Control</title></head><body>
-<header><b class="logo">DSP</b><div><strong>MEAL CONTROL</strong><small>Digital Consumption System</small></div><span id="connectionBadge" class="badge warn">MEMERIKSA</span></header><main>
-<section class="hero"><div><small>VENDOR SCANNER</small><h1>Kontrol Konsumsi</h1><p>Scan kartu, periksa identitas, konfirmasi sebelum makanan diserahkan.</p></div><label class="session">SESI MAKAN<select id="meal"><option>PAGI</option><option selected>SIANG</option><option>MALAM</option></select></label></section>
-<section class="stats"><article><span>Karyawan aktif</span><b id="empCount">0</b></article><article><span>Scan hari ini</span><b id="todayCount">0</b></article><article><span>Berhasil</span><b id="validCount">0</b></article><article><span>Ditolak</span><b id="deniedCount">0</b></article></section>
-<section class="panel"><div class="heading"><div><small>PEMINDAIAN KARTU</small><h2>Scan QR Karyawan</h2></div><span id="scanState" class="badge">SIAP</span></div><div class="actions"><button id="startScan">Buka Kamera</button><button id="stopScan" class="outline" disabled>Matikan Kamera</button></div><div id="cameraArea" class="camera hidden"><video id="video" playsinline muted></video><p>Arahkan QR ke kamera</p></div><label>Input NIK / QR Token<input id="tokenInput" placeholder="Masukkan NIK atau token QR"></label><button id="checkToken" class="dark">Periksa</button><div id="result" class="result">Impor master karyawan sebelum mulai scan.</div><div id="toast"></div></section>
-<section class="panel"><small>MASTER DATA</small><h2>Data Karyawan</h2><p>CSV wajib memiliki kolom NIK, Nama, Kategori, QRToken. Departemen dan Status didukung.</p><input id="masterFile" type="file" accept=".csv"><button id="importMaster">Impor Master CSV</button><div id="masterInfo">Belum ada master dimuat.</div><button id="exportMaster" class="outline">Ekspor Master</button></section>
-<section class="panel"><div class="heading"><h2>Transaksi Terbaru</h2><button id="exportLogs" class="outline">Ekspor CSV</button></div><div class="tablewrap"><table><thead><tr><th>Waktu</th><th>NIK</th><th>Nama</th><th>Sesi</th><th>Status</th></tr></thead><tbody id="recentRows"></tbody></table></div><button id="clearLogs" class="outline">Hapus Data Lokal</button></section>
-<section class="panel"><label>Nama petugas vendor<input id="operator" placeholder="Nama petugas"></label><p>Data transaksi tersimpan pada perangkat ini.</p></section><footer>DSP • General Affair • Meal Control</footer></main>
-<div id="confirmModal" class="modal hidden"><div class="dialog"><div class="heading"><small>VERIFIKASI KARYAWAN</small><button id="closeModal" class="x">×</button></div><span id="modalStatus" class="badge good">BELUM MENGAMBIL</span><h2 id="modalTitle">Data Karyawan</h2><div class="identity"><div id="avatarInitial" class="avatar">DSP</div><div><b id="modalName">-</b><small id="modalNik">NIK: -</small></div></div><div class="details"><div><small>DEPARTEMEN</small><b id="modalDepartment">-</b></div><div><small>KATEGORI</small><b id="modalCategory">-</b></div><div><small>SESI MAKAN</small><b id="modalMeal">-</b></div><div><small>STATUS HAK</small><b id="modalEntitlement">-</b></div></div><p id="modalMessage" class="message"></p><button id="confirmHold" class="hold" disabled><span class="progress"></span><b class="holdLabel">TEKAN & TAHAN 1 DETIK UNTUK KONFIRMASI</b></button><button id="cancelPending" class="outline wide">Batal / Tutup</button><small class="fine">Jatah baru tercatat setelah konfirmasi berhasil disimpan.</small></div></div><script src="./app.js"></script></body></html>
+<!doctype html>
+<html lang="id"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123d75"><meta name="description" content="DSP Meal Control">
+<link rel="manifest" href="./manifest.json"><link rel="stylesheet" href="./styles.css">
+<title>DSP Meal Control</title></head>
+<body>
+<div id="loginScreen" class="login-screen">
+ <div class="login-card">
+  <div class="login-logo">DSP</div><h1>Vendor Login</h1>
+  <p>Masuk menggunakan akun resmi vendor untuk mencatat pengambilan konsumsi.</p>
+  <label for="loginEmail">EMAIL</label><input id="loginEmail" type="email" autocomplete="username" placeholder="vendor@perusahaan.com">
+  <label for="loginPassword">PASSWORD</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Masukkan password">
+  <button id="loginButton" class="btn primary">MASUK KE APLIKASI</button>
+  <div id="loginError" class="login-error hidden"></div>
+  <p class="fine">Akun harus dibuat dan diaktifkan oleh administrator DSP.</p>
+ </div>
+</div>
+<header class="app-header">
+  <div class="brand"><div class="brand-logo">DSP</div><div><strong>MEAL CONTROL</strong><small>GENERAL AFFAIR • DIGITAL SYSTEM</small></div></div>
+  <span id="connectionBadge" class="connection"><i></i> MEMERIKSA</span>
+</header>
+<main class="app-main">
+  <section id="page-home" class="page active">
+    <div class="welcome"><div><p class="eyebrow">VENDOR WORKSPACE</p><h1>Selamat bertugas 👋</h1><p class="sub">Pantau dan catat distribusi konsumsi karyawan.</p></div><div class="date-chip" id="todayLabel">HARI INI</div></div>
+    <div class="summary-grid">
+      <article class="summary-card"><span class="summary-icon blue">♙</span><div><small>Karyawan aktif</small><strong id="empCount">0</strong></div></article>
+      <article class="summary-card"><span class="summary-icon teal">▣</span><div><small>Total scan hari ini</small><strong id="todayCount">0</strong></div></article>
+      <article class="summary-card"><span class="summary-icon green">✓</span><div><small>Berhasil</small><strong id="validCount">0</strong></div></article>
+      <article class="summary-card"><span class="summary-icon red">!</span><div><small>Ditolak</small><strong id="deniedCount">0</strong></div></article>
+    </div>
+    <section class="card scanner-card">
+      <div class="section-head"><div><p class="eyebrow">PEMINDAIAN KARTU</p><h2>Scan konsumsi</h2></div><span id="scanState" class="pill neutral">SIAP SCAN</span></div>
+      <div class="meal-select"><label for="meal">PILIH SESI MAKAN</label><select id="meal"><option value="PAGI">PAGI</option><option value="SIANG" selected>SIANG</option><option value="MALAM">MALAM</option></select></div>
+      <div class="camera-placeholder" id="cameraArea"><video id="video" playsinline muted></video><div class="camera-guide"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><div class="qr-symbol">▦</div><b>Arahkan QR kartu ke kamera</b><small>Posisikan kode di dalam area pemindaian</small></div></div>
+      <div class="scan-buttons"><button id="startScan" class="btn primary"> <span>▣</span> BUKA KAMERA</button><button id="stopScan" class="btn secondary" disabled>HENTIKAN</button></div>
+      <div class="manual-entry"><label for="tokenInput">Atau masukkan NIK / QR Token</label><div class="input-row"><input id="tokenInput" placeholder="Masukkan nomor NIK"><button id="checkToken" class="btn navy">Periksa</button></div></div>
+      <div id="result" class="scan-result neutral" role="status" aria-live="polite"><span class="result-dot"></span><span>Master karyawan harus dimuat sebelum mulai scan.</span></div><div id="toast"></div>
+    </section>
+    <section class="card quick-card"><div class="section-head"><div><p class="eyebrow">AKTIVITAS TERKINI</p><h2>Scan terakhir</h2></div><button class="text-btn" data-go="history">Lihat semua →</button></div><div id="homeRecent" class="recent-list"><p class="empty">Belum ada aktivitas scan.</p></div></section>
+  </section>
+
+  <section id="page-history" class="page">
+    <div class="page-title"><p class="eyebrow">MONITORING TRANSAKSI</p><h1>Riwayat scan</h1><p class="sub">Daftar karyawan yang sudah dikonfirmasi menerima konsumsi.</p></div>
+    <div class="history-summary"><div><small>PAGI / SIANG / MALAM</small><strong id="portionSummary">0 / 0 / 0</strong></div><div><small>TRANSAKSI HARI INI</small><strong id="historyCount">0</strong></div><div><small>BERHASIL</small><strong id="historySuccess">0</strong></div></div>
+    <div class="tabs" role="tablist"><button class="tab active" data-meal="PAGI">☀ Pagi <span id="countPAGI">0</span></button><button class="tab" data-meal="SIANG">◉ Siang <span id="countSIANG">0</span></button><button class="tab" data-meal="MALAM">☾ Malam <span id="countMALAM">0</span></button></div>
+    <input id="historySearch" class="search-box" placeholder="Cari nama atau NIK..."><div class="history-filter"><select id="historyType"><option value="success">Transaksi berhasil</option><option value="rejected">Transaksi ditolak</option></select><select id="historyDate"><option value="today">Hari ini</option><option value="all">Semua tanggal tersimpan</option></select></div><div class="card history-card"><div class="section-head"><div><p class="eyebrow" id="historyMealLabel">SESI PAGI</p><h2 id="historyMealTitle">Karyawan mengambil makan pagi</h2></div><span class="pill blue-pill" id="historyMealCount">0 DATA</span></div><div id="historyRows" class="history-list"><p class="empty">Belum ada data untuk sesi ini.</p></div></div>
+    <button id="exportLogs" class="btn secondary full">⇩ Ekspor seluruh riwayat CSV</button>
+  </section>
+
+  <section id="page-data" class="page">
+    <div class="page-title"><p class="eyebrow">PENGELOLAAN DATA</p><h1>Data & pengaturan</h1><p class="sub">Kelola master karyawan dan data operasional perangkat.</p></div>
+    <div class="card data-card"><div class="data-icon">♙</div><div><h2>Master karyawan</h2><p>Impor file CSV dari GA untuk memperbarui daftar karyawan.</p></div><div class="file-input"><input id="masterFile" type="file" accept=".csv,text/csv"></div><button id="importMaster" class="btn primary full">Impor master CSV</button><p id="masterInfo" class="helper">Belum ada master dimuat.</p><button id="exportMaster" class="btn secondary full">Ekspor master karyawan</button></div>
+    <div class="card data-card"><div class="data-icon">♧</div><div><h2>Petugas vendor</h2><p>Nama petugas akan dicatat pada setiap transaksi.</p></div><label class="field-label" for="operator">NAMA PETUGAS</label><input id="operator" class="text-input" placeholder="Masukkan nama petugas"></div>
+    <div class="card data-card warning-card"><div class="data-icon">ⓘ</div><div><h2>Penyimpanan perangkat</h2><p>Transaksi tersimpan di perangkat ini. Ekspor riwayat secara berkala sebagai cadangan.</p></div><button id="clearLogs" class="btn danger-outline full">Hapus data transaksi lokal</button></div>
+    <div class="version">DSP MEAL CONTROL • VERSION 2.1</div>
+  </section>
+</main>
+<nav class="bottom-nav"><button class="nav-item active" data-page="home"><span>⌂</span><small>Home</small></button><button class="nav-item scan-nav" data-page="home" data-focus="scan"><span>▦</span><small>Scan</small></button><button class="nav-item" data-page="history"><span>◷</span><small>Riwayat</small></button><button class="nav-item" data-page="data"><span>⚙</span><small>Data</small></button></nav>
+
+<div id="confirmModal" class="modal hidden" role="dialog" aria-modal="true"><div class="dialog"><div class="dialog-head"><div><p class="eyebrow">VERIFIKASI KARYAWAN</p><h2>Konfirmasi pengambilan</h2></div><button id="closeModal" class="close-btn">×</button></div><span id="modalStatus" class="pill success">BELUM MENGAMBIL</span><div class="identity"><div id="avatarInitial" class="avatar">DSP</div><div><strong id="modalName">-</strong><small id="modalNik">NIK: -</small></div></div><div class="detail-grid"><div><small>DEPARTEMEN</small><b id="modalDepartment">-</b></div><div><small>KATEGORI</small><b id="modalCategory">-</b></div><div><small>SESI MAKAN</small><b id="modalMeal">-</b></div><div><small>STATUS HAK</small><b id="modalEntitlement">-</b></div></div><p id="modalMessage" class="message"></p><button id="confirmHold" class="hold-btn" disabled><span class="progress"></span><b class="holdLabel">TEKAN & TAHAN 1 DETIK UNTUK KONFIRMASI</b></button><button id="cancelPending" class="btn secondary full">Batal / Tutup</button><p class="fine">Jatah baru tercatat setelah konfirmasi berhasil disimpan.</p></div></div>
+<table class="hidden"><tbody id="recentRows"></tbody></table><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./config.js"></script><script src="./app.js"></script></body></html>
