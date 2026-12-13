@@ -44,7 +44,7 @@ function showModal(e,token,allowed,msg,reason,already=false){
  $('avatarInitial').textContent=(e?.Nama||'QR').split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();
  $('modalStatus').textContent=already?'SUDAH TERCATAT':allowed?'BELUM MENGAMBIL':'TIDAK DAPAT DIKONFIRMASI';$('modalStatus').className='pill '+(allowed?'success':'neutral');
  $('modalMessage').textContent=msg;$('modalMessage').className='message'+(allowed?'':' error');
- $('confirmHold').disabled=!allowed;$('confirmHold').querySelector('.holdLabel').textContent=allowed?'TEKAN & TAHAN 1 DETIK UNTUK KONFIRMASI':'KONFIRMASI TIDAK TERSEDIA';$('confirmModal').classList.remove('hidden');
+ $('confirmHold').disabled=!allowed;$('confirmHold').querySelector('.holdLabel').textContent=allowed?'KLIK SEKALI UNTUK KONFIRMASI':'KONFIRMASI TIDAK TERSEDIA';$('confirmModal').classList.remove('hidden');
 }
 function addRejected(e,token,reason){const row={LogID:crypto.randomUUID?crypto.randomUUID():'L'+Date.now()+Math.random(),Timestamp:stamp(),WorkDate:today(),MealSlot:$('meal').value,QRToken:token,NIK:e?.NIK||'',Nama:e?.Nama||'',Kategori:e?.Kategori||'',Decision:'DITOLAK',Alasan:reason,Petugas:$('operator').value.trim(),SyncStatus:'LOKAL'};logs.push(row);localStorage.setItem(KEY_LOG,JSON.stringify(logs));render()}
 function processToken(raw){
@@ -58,13 +58,11 @@ function processToken(raw){
  showModal(e,token,allowed,msg,reason);
 }
 function closeModal(){clearTimeout(holdTimer);holdTimer=null;$('confirmHold').classList.remove('holding');$('confirmHold').querySelector('.progress').style.width='0';pending=null;$('confirmModal').classList.add('hidden')}
-function commit(){if(!pending?.allowed)return;const p=pending;if(dup(String(p.e.NIK),p.meal)){closeModal();setResult('Transaksi sudah tercatat sebelumnya.','no');beep('dup');return}
+function commit(){if(!pending?.allowed||pending.committing)return;const p=pending;p.committing=true;$('confirmHold').disabled=true;$('confirmHold').querySelector('.holdLabel').textContent='MENYIMPAN TRANSAKSI...';if(dup(String(p.e.NIK),p.meal)){closeModal();setResult('Transaksi sudah tercatat sebelumnya.','no');beep('dup');return}
  const row={LogID:crypto.randomUUID?crypto.randomUUID():'L'+Date.now()+Math.random(),Timestamp:stamp(),WorkDate:today(),MealSlot:p.meal,QRToken:p.token,NIK:String(p.e.NIK),Nama:p.e.Nama,Kategori:p.e.Kategori,Decision:'DIIZINKAN',Alasan:'Dikonfirmasi vendor sebelum makanan diserahkan.',Petugas:$('operator').value.trim(),SyncStatus:'LOKAL'};
  logs.push(row);localStorage.setItem(KEY_LOG,JSON.stringify(logs));closeModal();render();setResult(`BERHASIL • ${row.Nama} • NIK ${row.NIK} • ${row.MealSlot}`,'ok');beep('ok');navigator.vibrate?.([90,50,90]);
 }
-function stopHold() {clearTimeout(holdTimer);holdTimer=null;$('confirmHold').classList.remove('holding');$('confirmHold').querySelector('.progress').style.width='0'}
-$('confirmHold').addEventListener('pointerdown',e=>{if(!pending?.allowed)return;e.preventDefault();stopHold();$('confirmHold').classList.add('holding');holdTimer=setTimeout(commit,1000)});
-['pointerup','pointerleave','pointercancel'].forEach(ev=>$('confirmHold').addEventListener(ev,stopHold));
+$('confirmHold').addEventListener('click',()=>{if(!pending?.allowed||pending.committing)return;commit()});
 $('closeModal').onclick=closeModal;$('cancelPending').onclick=closeModal;
 function parseCSV(text){const rows=[];let row=[],field='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(quoted){if(c==='"'&&n==='"'){field+='"';i++}else if(c==='"')quoted=false;else field+=c}else if(c==='"')quoted=true;else if(c===','){row.push(field);field=''}else if(c==='\n'){row.push(field);rows.push(row);row=[];field=''}else if(c!=='\r')field+=c}if(field.length||row.length){row.push(field);rows.push(row)}const headers=(rows.shift()||[]).map(x=>x.trim().replace(/^\uFEFF/,''));return rows.filter(r=>r.some(v=>v.trim())).map(r=>Object.fromEntries(headers.map((h,i)=>[h,(r[i]||'').trim()])))}
 $('importMaster').onclick=async()=>{const f=$('masterFile').files[0];if(!f){toast('Pilih file master CSV dari GA.');return}try{const rows=parseCSV(await f.text()),required=['NIK','Nama','Kategori','QRToken'];if(!rows.length||!required.every(k=>k in rows[0]))throw Error('Header CSV tidak sesuai.');const n=new Set(),t=new Set();for(const r of rows){if(!r.NIK||!r.QRToken||n.has(r.NIK)||t.has(r.QRToken))throw Error('NIK/token kosong atau duplikat.');n.add(r.NIK);t.add(r.QRToken)}if(!confirm(`Impor ${rows.length} data karyawan ke HP ini? Master lama akan diganti.`))return;employees=rows.map(r=>({NIK:r.NIK,Nama:r.Nama,Jabatan:r.Jabatan||'',Departemen:r.Departemen||'',Kategori:(r.Kategori||'').toUpperCase(),Status:(r.Status||'AKTIF').toUpperCase(),QRToken:r.QRToken}));localStorage.setItem(KEY_EMP,JSON.stringify(employees));render();toast(`Berhasil memuat ${employees.length} data karyawan.`)}catch(e){toast('Gagal impor: '+e.message)}};

@@ -1,4 +1,4 @@
-DSP MEAL CONTROL V4 - OFFLINE TANPA LOGIN / TANPA SUPABASE
+DSP MEAL CONTROL V4.1 - OFFLINE TANPA LOGIN / TANPA SUPABASE
 
 UPLOAD KE GITHUB:
 - Upload seluruh isi ZIP ini ke root repository GitHub, replace file yang sama, commit ke main.
@@ -25,3 +25,10 @@ BATASAN PENTING:
 - Gunakan satu HP vendor utama agar tidak terjadi duplikasi antar perangkat yang tidak saling terhubung.
 - Kamera butuh HTTPS dan browser yang mendukung BarcodeDetector. Jika tidak didukung, input NIK/QR manual tersedia.
 - Untuk keamanan data, jangan commit master CSV ke repository publik. Berikan CSV hanya langsung kepada petugas yang berwenang.
+
+
+PERUBAHAN V4.1
+- Konfirmasi makanan sekarang cukup satu kali klik.
+- Tombol langsung dinonaktifkan saat transaksi mulai disimpan untuk mencegah klik ganda.
+- Validasi duplikat per NIK/tanggal/sesi tetap aktif.
+- Cache Service Worker diperbarui agar perangkat mengambil file V4.1.
